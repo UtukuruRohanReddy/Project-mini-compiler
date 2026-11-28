@@ -25,6 +25,16 @@ python app.py
 
 Open <http://127.0.0.1:5000>.
 
+## Deploy to Render
+
+The repository includes a Render Blueprint in `render.yaml`. To deploy:
+
+1. Sign in to [Render](https://dashboard.render.com/) and connect your GitHub account.
+2. Create a new **Blueprint Instance** and select `UtukuruRohanReddy/Project-mini-compiler`.
+3. Review the `pylite-mini-compiler` web service and deploy it. Render builds with `pip install -r requirements.txt` and serves the app with Gunicorn on Render's assigned port.
+
+The hosted web service is publicly reachable by default even though this GitHub repository is private. Do not enter sensitive information into the hosted compiler.
+
 ## PyLite syntax
 
 ```pylite
