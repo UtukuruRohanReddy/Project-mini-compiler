@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PyLite Mini Compiler</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-mark">&lt;/&gt;</span>
+      <div>
+        <h1>PyLite Compiler</h1>
+        <p>Mini Compiler &amp; Runtime Engine</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <label for="template">Starter</label>
+      <select id="template">
+        <option value="">Select template</option>
+        <option value="fibonacci">Fibonacci</option>
+        <option value="factorial">Factorial</option>
+        <option value="conditionals">Conditionals</option>
+        <option value="error">Error Demo</option>
+      </select>
+      <button id="runButton" type="button">
+        <span class="run-icon">▶</span> Compile &amp; Run
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="pane editor-pane">
+      <div class="pane-title">
+        <span>main.pylite</span>
+        <span class="status-dot">PyLite</span>
+      </div>
+      <div class="editor-shell">
+        <div id="lineNumbers" class="line-numbers" aria-hidden="true">1</div>
+        <textarea id="code" spellcheck="false" aria-label="PyLite source code"></textarea>
+      </div>
+    </section>
+
+    <section class="pane output-pane">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="console" role="tab">Console Output</button>
+        <button class="tab" data-tab="tokens" role="tab">Tokens</button>
+        <button class="tab" data-tab="ast" role="tab">AST</button>
+        <button class="tab" data-tab="symbols" role="tab">Symbol Table</button>
+        <button class="tab" data-tab="tac" role="tab">Intermediate Code</button>
+      </div>
+      <div class="tab-content">
+        <div id="console" class="view active" role="tabpanel">
+          <div class="console-placeholder">Ready. Write PyLite code and compile it.</div>
+        </div>
+        <div id="tokens" class="view" role="tabpanel"></div>
+        <div id="ast" class="view" role="tabpanel"></div>
+        <div id="symbols" class="view" role="tabpanel"></div>
+        <div id="tac" class="view" role="tabpanel"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span id="status">Ready</span>
+    <span id="timing"></span>
+  </footer>
+
+  <script>
+    const templates = {
+      fibonacci: `int n = 10;\nint a = 0;\nint b = 1;\nint i = 0;\n\nwhile (i < n) {\n    print(a);\n    int next = a + b;\n    a = b;\n    b = next;\n    i = i + 1;\n}`,
+      factorial: `int n = 6;\nint result = 1;\nint i = 1;\n\nwhile (i <= n) {\n    result = result * i;\n    i = i + 1;\n}\nprint(result);`,
+      conditionals: `int score = 85;\n\nif (score >= 90) {\n    print("Grade A");\n} else {\n    if (score >= 80) {\n        print("Grade B");\n    } else {\n        print("Keep improving");\n    }\n}\n\nbool passed = score >= 50 && score <= 100;\nprint(passed);`,
+      error: `int value = 10;\nint divisor = 0;\nprint(value / divisor);`
+    };
+
+    const code = document.getElementById("code");
+    const lineNumbers = document.getElementById("lineNumbers");
+    const runButton = document.getElementById("runButton");
+    const status = document.getElementById("status");
+    const timing = document.getElementById("timing");
+
+    code.value = templates.fibonacci;
+
+    function updateLines() {
+      const count = code.value.split("\n").length;
+      lineNumbers.textContent = Array.from({length: count}, (_, i) => i + 1).join("\n");
+    }
+
+    code.addEventListener("input", updateLines);
+    code.addEventListener("scroll", () => { lineNumbers.scrollTop = code.scrollTop; });
+    code.addEventListener("keydown", event => {
+      if (event.key === "Tab") {
+        event.preventDefault();
+        const start = code.selectionStart;
+        const end = code.selectionEnd;
+        code.setRangeText("    ", start, end, "end");
+        code.dispatchEvent(new Event("input"));
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") compile();
+    });
+
+    document.getElementById("template").addEventListener("change", event => {
+      if (templates[event.target.value]) {
+        code.value = templates[event.target.value];
+        updateLines();
+      }
+    });
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.tab).classList.add("active");
+      });
+    });
+
+    runButton.addEventListener("click", compile);
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    }
+
+    function table(headers, rows) {
+      return `<table><thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map(row => `<tr>${row.map(v => `<td>${escapeHtml(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    }
+
+    async function compile() {
+      runButton.disabled = true;
+      status.textContent = "Compiling...";
+      const consoleView = document.getElementById("console");
+      consoleView.innerHTML = '<div class="console-line">Running PyLite pipeline...</div>';
+      try {
+        const response = await fetch("/api/compile", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({code: code.value})
+        });
+        const data = await response.json();
+        render(data);
+      } catch (error) {
+        consoleView.innerHTML = `<div class="console-error">Network Error: ${escapeHtml(error.message)}</div>`;
+        status.textContent = "Failed";
+      } finally {
+        runButton.disabled = false;
+      }
+    }
+
+    function render(data) {
+      const consoleView = document.getElementById("console");
+      if (data.error) {
+        consoleView.innerHTML = `<div class="console-error"><b>${escapeHtml(data.error.phase)} Error</b>
+          <br>${escapeHtml(data.error.message)}
+          ${data.error.line ? `<br><span>line ${data.error.line}, column ${data.error.column}</span>` : ""}</div>`;
+        status.textContent = `${data.error.phase} Error`;
+        status.className = "error-status";
+      } else {
+        consoleView.innerHTML = data.output.length
+          ? data.output.map(line => `<div class="console-line">${escapeHtml(line)}</div>`).join("")
+          : '<div class="console-line muted">Program completed with no output.</div>';
+        status.textContent = "Execution successful";
+        status.className = "success-status";
+      }
+
+      document.getElementById("tokens").innerHTML = table(
+        ["Type", "Value", "Line", "Column"],
+        data.tokens.map(t => [t.type, t.value === null ? "EOF" : t.value, t.line, t.column])
+      );
+      document.getElementById("symbols").innerHTML = table(
+        ["Variable Name", "Type", "Scope", "Initialized"],
+        data.symbol_table.map(s => [s.name, s.type, s.scope, s.initialized ? "Yes" : "No"])
+      );
+      document.getElementById("ast").innerHTML =
+        `<pre>${escapeHtml(JSON.stringify(data.ast, null, 2))}</pre>`;
+      document.getElementById("tac").innerHTML = data.tac.length
+        ? `<pre>${data.tac.map((line, i) => `<span>${String(i + 1).padStart(2, "0")}</span>  ${escapeHtml(line)}`).join("\n")}</pre>`
+        : '<div class="empty-state">No intermediate code generated.</div>';
+      timing.textContent = `${data.execution_time_ms} ms`;
+    }
+
+    updateLines();
+  </script>
+</body>
+</html>
