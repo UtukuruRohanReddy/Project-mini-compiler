@@ -25,15 +25,21 @@ python app.py
 
 Open <http://127.0.0.1:5000>.
 
-## Deploy to Render
+## Render deployment
 
-The repository includes a Render Blueprint in `render.yaml`. To deploy:
+**Live app:** [https://pylite-mini-compiler.onrender.com](https://pylite-mini-compiler.onrender.com)
 
-1. Sign in to [Render](https://dashboard.render.com/) and connect your GitHub account.
-2. Create a new **Blueprint Instance** and select `UtukuruRohanReddy/Project-mini-compiler`.
-3. Review the `pylite-mini-compiler` web service and deploy it. Render builds with `pip install -r requirements.txt` and serves the app with Gunicorn on Render's assigned port.
+The app is deployed as the `pylite-mini-compiler` web service in Render, managed by the `pylite-mini-compiler` Blueprint. It deploys from the `main` branch of [UtukuruRohanReddy/Project-mini-compiler](https://github.com/UtukuruRohanReddy/Project-mini-compiler).
 
-The hosted web service is publicly reachable by default even though this GitHub repository is private. Do not enter sensitive information into the hosted compiler.
+Deployment configuration is in [`render.yaml`](./render.yaml):
+
+- Runtime: Python 3; Free instance
+- Build command: `pip install -r requirements.txt`
+- Start command: `gunicorn app:app --bind 0.0.0.0:$PORT`
+- Health check: `/`
+- Automatic deploys: enabled
+
+The Render service is publicly reachable even though the GitHub repository is private. The Free instance may spin down after inactivity, delaying its next request. Do not enter sensitive information into the hosted compiler.
 
 ## PyLite syntax
 
