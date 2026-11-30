@@ -19,8 +19,10 @@ class Parser:
 
     def parse(self):
         statements = []
+        self._skip_separators()
         while not self._check("EOF"):
             statements.append(self._statement())
+            self._skip_separators()
         token = self._peek()
         return ast.Program(token.line, token.column, statements)
 
@@ -30,9 +32,11 @@ class Parser:
         if self._match("PRINT"):
             token = self._previous()
             self._consume("(", "Expected '(' after print")
+            self._skip_newlines()
             expression = self._expression()
+            self._skip_newlines()
             self._consume(")", "Expected ')' after print expression")
-            self._consume(";", "Expected ';' after print statement")
+            self._finish_statement("print statement")
             return ast.Print(token.line, token.column, expression)
         if self._match("IF"):
             return self._if_statement(self._previous())
@@ -44,7 +48,7 @@ class Parser:
             name = self._advance()
             self._consume("=", "Expected '=' in assignment")
             expression = self._expression()
-            self._consume(";", "Expected ';' after assignment")
+            self._finish_statement("assignment")
             return ast.Assignment(name.line, name.column, name.value, expression)
 
         token = self._peek()
@@ -56,16 +60,19 @@ class Parser:
         initializer = None
         if self._match("="):
             initializer = self._expression()
-        self._consume(";", "Expected ';' after variable declaration")
+        self._finish_statement("variable declaration")
         return ast.VarDecl(
             type_token.line, type_token.column, type_token.value, name.value, initializer
         )
 
     def _if_statement(self, token):
         self._consume("(", "Expected '(' after if")
+        self._skip_newlines()
         condition = self._expression()
+        self._skip_newlines()
         self._consume(")", "Expected ')' after if condition")
         then_branch = self._required_block("Expected '{' before if body")
+        self._skip_newlines()
         else_branch = None
         if self._match("ELSE"):
             else_branch = self._required_block("Expected '{' before else body")
@@ -73,21 +80,43 @@ class Parser:
 
     def _while_statement(self, token):
         self._consume("(", "Expected '(' after while")
+        self._skip_newlines()
         condition = self._expression()
+        self._skip_newlines()
         self._consume(")", "Expected ')' after while condition")
         body = self._required_block("Expected '{' before while body")
         return ast.While(token.line, token.column, condition, body)
 
     def _required_block(self, message):
+        self._skip_newlines()
         token = self._consume("{", message)
         return self._block(token)
 
     def _block(self, opening):
         statements = []
+        self._skip_separators()
         while not self._check("}") and not self._check("EOF"):
             statements.append(self._statement())
+            self._skip_separators()
         self._consume("}", "Expected '}' to close block")
         return ast.Block(opening.line, opening.column, statements)
+
+    def _finish_statement(self, description):
+        if self._match(";", "NEWLINE") or self._check("}", "EOF"):
+            return
+        token = self._peek()
+        raise self._error(
+            token,
+            "Expected ';' or a newline after {}".format(description),
+        )
+
+    def _skip_newlines(self):
+        while self._match("NEWLINE"):
+            pass
+
+    def _skip_separators(self):
+        while self._match("NEWLINE", ";"):
+            pass
 
     def _expression(self):
         return self._or()
@@ -96,6 +125,7 @@ class Parser:
         expression = self._and()
         while self._match("||"):
             operator = self._previous()
+            self._skip_newlines()
             expression = ast.Binary(
                 operator.line, operator.column, expression, operator.type, self._and()
             )
@@ -105,6 +135,7 @@ class Parser:
         expression = self._equality()
         while self._match("&&"):
             operator = self._previous()
+            self._skip_newlines()
             expression = ast.Binary(
                 operator.line,
                 operator.column,
@@ -118,6 +149,7 @@ class Parser:
         expression = self._comparison()
         while self._match("==", "!="):
             operator = self._previous()
+            self._skip_newlines()
             expression = ast.Binary(
                 operator.line,
                 operator.column,
@@ -131,6 +163,7 @@ class Parser:
         expression = self._term()
         while self._match("<", "<=", ">", ">="):
             operator = self._previous()
+            self._skip_newlines()
             expression = ast.Binary(
                 operator.line,
                 operator.column,
@@ -144,6 +177,7 @@ class Parser:
         expression = self._factor()
         while self._match("+", "-"):
             operator = self._previous()
+            self._skip_newlines()
             expression = ast.Binary(
                 operator.line,
                 operator.column,
@@ -157,6 +191,7 @@ class Parser:
         expression = self._unary()
         while self._match("*", "/", "%"):
             operator = self._previous()
+            self._skip_newlines()
             expression = ast.Binary(
                 operator.line,
                 operator.column,
@@ -169,6 +204,7 @@ class Parser:
     def _unary(self):
         if self._match("!", "-"):
             operator = self._previous()
+            self._skip_newlines()
             return ast.Unary(
                 operator.line, operator.column, operator.type, self._unary()
             )
@@ -191,7 +227,9 @@ class Parser:
             token = self._previous()
             return ast.Variable(token.line, token.column, token.value)
         if self._match("("):
+            self._skip_newlines()
             expression = self._expression()
+            self._skip_newlines()
             self._consume(")", "Expected ')' after expression")
             return expression
 

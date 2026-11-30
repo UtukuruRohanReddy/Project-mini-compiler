@@ -48,16 +48,16 @@ The full report, including architecture, implementation details, test cases, scr
 ## PyLite syntax
 
 ```pylite
-int n = 6;
-int result = 1;
-int i = 1;
+int n = 6
+int result = 1
+int i = 1
 
 while (i <= n) {
-    result = result * i;
-    i = i + 1;
+    result = result * i
+    i = i + 1
 }
 
-print(result);
+print(result)
 ```
 
-Supported declarations are `int`, `float`, `bool`, and `string`. Programs may use assignments, `+`, `-`, `*`, `/`, `%`, comparisons, `&&`, `||`, `!`, `if`/`else`, `while`, `print`, and `//` comments.
+Supported declarations are `int`, `float`, `bool`, and `string`. Newlines end simple statements, so semicolons are optional; semicolon-terminated statements are still supported. Programs may use assignments, `+`, `-`, `*`, `/`, `%`, comparisons, `&&`, `||`, `!`, `if`/`else`, `while`, `print`, and `//` comments.

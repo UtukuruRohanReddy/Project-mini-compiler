@@ -34,7 +34,7 @@ Compiler concepts are often taught as separate theoretical phases. Learners need
 
 ## 4. Introduction and Project Overview
 
-PyLite is a deliberately small, C-like language. It includes `int`, `float`, `bool`, and `string` variables; assignments; arithmetic, comparison, and logical expressions; `if`/`else`; `while`; `print`; and single-line `//` comments.
+PyLite is a deliberately small, C-like language. It includes `int`, `float`, `bool`, and `string` variables; assignments; arithmetic, comparison, and logical expressions; `if`/`else`; `while`; `print`; and single-line `//` comments. Newlines terminate simple statements, so semicolons are optional, while existing semicolon-terminated programs remain valid.
 
 The user edits source code in the browser and submits it to the Flask endpoint `POST /api/compile`. The backend processes it through five stages: lexical analysis, syntax analysis, semantic analysis, TAC generation, and AST interpretation. The API returns JSON containing phase results, captured output, elapsed time, and an error object if a phase fails. The frontend displays these results in tabs.
 
@@ -84,7 +84,7 @@ Compiler errors stop the pipeline at the phase where they are detected. Successf
 
 ## 7. Compiler Design Concepts Used
 
-- **Lexical analysis:** A compiled regular expression recognizes whitespace, newlines, comments, strings, numbers, identifiers, operators, and punctuation. Keywords are distinguished from identifiers. Each token records its line and column.
+- **Lexical analysis:** A compiled regular expression recognizes whitespace, newlines, comments, strings, numbers, identifiers, operators, and punctuation. Newline tokens preserve statement boundaries; keywords are distinguished from identifiers. Each token records its line and column.
 - **Syntax analysis:** A recursive-descent parser builds AST dataclasses. Expression parsing is divided into precedence levels: `||`, `&&`, equality, relational comparisons, addition/subtraction, multiplication/division/modulo, unary operators, then primary expressions.
 - **Abstract syntax tree:** Nodes represent programs, blocks, declarations, assignments, conditionals, loops, print statements, literals, variables, unary expressions, and binary expressions.
 - **Semantic analysis:** A symbol table tracks name, type, scope, initialization status, and declaration line. The analyzer rejects redeclarations in the same scope, undeclared or uninitialized variable use, incompatible assignments, and invalid operator/condition types. An `int` value can be assigned to a `float`.
@@ -96,11 +96,11 @@ Compiler errors stop the pipeline at the phase where they are detected. Successf
 
 ### Lexing
 
-The lexer advances through the source from left to right. At each position it matches the next token pattern, records the starting line and column, converts numeric and boolean literals to Python values, and skips comments/whitespace. An unmatched character raises `LexicalError`.
+The lexer advances through the source from left to right. At each position it matches the next token pattern, records the starting line and column, converts numeric and boolean literals to Python values, emits newline tokens, and skips other whitespace and comments. An unmatched character raises `LexicalError`.
 
 ### Parsing and precedence
 
-The parser consumes tokens recursively. For a binary-expression level, it parses the tighter-precedence operand first and then folds matching operators from left to right. Parentheses recurse into the full expression grammar.
+The parser consumes tokens recursively. Newlines or semicolons terminate simple statements; semicolons are optional when each statement is on its own line. For a binary-expression level, it parses the tighter-precedence operand first and then folds matching operators from left to right. Parentheses recurse into the full expression grammar.
 
 | Precedence (high to low) | Operators |
 |---|---|
@@ -156,6 +156,7 @@ The examples below use the `/api/compile` request body shape:
 
 | Test | Sample source | Expected result |
 |---|---|---|
+| Newline statement endings | `int x = 5` followed by `print(x * 2)` on the next line | Successful response; output `10` without requiring semicolons. |
 | Arithmetic and precedence | `int x = 5; print(x * 2);` | Successful response; output `10`; TAC includes `t1 := x * 2`. |
 | Fibonacci loop | `int a = 0; int b = 1; int i = 0; while (i < 7) { print(a); int next = a + b; a = b; b = next; i = i + 1; }` | Output lines: `0`, `1`, `1`, `2`, `3`, `5`, `8`. |
 | Conditional and Boolean | `int score = 85; if (score >= 80) { print("Pass"); } else { print("Retry"); }` | Successful response; output `Pass`. |

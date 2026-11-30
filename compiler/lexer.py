@@ -76,6 +76,7 @@ def tokenize(source):
             column += len(value)
             continue
         if kind == "NEWLINE":
+            tokens.append(Token(kind, value, token_line, token_column))
             line += 1
             column = 1
             continue

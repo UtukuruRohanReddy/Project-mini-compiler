@@ -169,7 +169,12 @@
 
       document.getElementById("tokens").innerHTML = table(
         ["Type", "Value", "Line", "Column"],
-        data.tokens.map(t => [t.type, t.value === null ? "EOF" : t.value, t.line, t.column])
+        data.tokens.map(t => [
+          t.type,
+          t.type === "NEWLINE" ? "\\n" : (t.value === null ? "EOF" : t.value),
+          t.line,
+          t.column
+        ])
       );
       document.getElementById("symbols").innerHTML = table(
         ["Variable Name", "Type", "Scope", "Initialized"],
