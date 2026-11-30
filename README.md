@@ -41,6 +41,10 @@ Deployment configuration is in [`render.yaml`](./render.yaml):
 
 The Render service is publicly reachable even though the GitHub repository is private. The Free instance may spin down after inactivity, delaying its next request. Do not enter sensitive information into the hosted compiler.
 
+## Project submission report
+
+The full report, including architecture, implementation details, test cases, screenshots, and source links, is available in [`docs/Project-Submission-Report.md`](docs/Project-Submission-Report.md).
+
 ## PyLite syntax
 
 ```pylite
