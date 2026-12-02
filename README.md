@@ -10,6 +10,8 @@ A localhost web compiler and runtime for the custom PyLite language.
 | K. Tharun | 2402320148 |
 | M. Harish Reddy | 2402320150 |
 | V. Bhupathi Sai | 2402320146 |
+| R. Venkata Siva | 2302320153 |
+| M. Rakesh Reddy | 2302320129 |
 
 ## Setup
 
